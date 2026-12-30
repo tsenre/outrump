@@ -1,10 +1,8 @@
 # OUTRUMP
 
-![OUTRUMP trailer](docs/trailer.webp)
+https://github.com/user-attachments/assets/2d34a323-2b03-4b18-84f9-884555fdd254
 
-Trailer with sound, to download: [small (10 MB)](https://github.com/tsenre/outrump/raw/main/docs/trailer.mp4), [full HD (68 MB)](https://github.com/tsenre/outrump/releases/download/v1.0/outrump-trailer.mp4)
-
-**[Download OUTRUMP for Windows](https://github.com/tsenre/outrump/releases/latest)**
+**[Download OUTRUMP for Windows](https://github.com/tsenre/outrump/releases/latest)** · [Trailer in full HD (68 MB)](https://github.com/tsenre/outrump/releases/download/v1.0/outrump-trailer.mp4)
 
 A free, unofficial, fan-made parody of the 1989 arcade game Turbo OutRun, for PC. The same race from New York to Los Angeles, on the same roads, as it might look in 2026. It runs the original program, with a patch, on its own graphics, sound and input code.
 
@@ -72,7 +70,7 @@ Names in the code are in Spanish; comments are in English. The drawings, sounds 
 
 ## License
 
-GPL-3.0-or-later, see `LICENSE`. It covers this project's own work: not the original game, and not the voices in `data/voices`, which are recordings that belong to others (see `data/voices/NOTICE.txt`; they will be removed on request). The trailer in `docs` shows the game and includes some of those voices, so it is not covered either. Third-party code keeps its own license: see `THIRD_PARTY.md`.
+GPL-3.0-or-later, see `LICENSE`. It covers this project's own work: not the original game, and not the voices in `data/voices`, which are recordings that belong to others (see `data/voices/NOTICE.txt`; they will be removed on request). The trailer shows the game and includes some of those voices, so it is not covered either. Third-party code keeps its own license: see `THIRD_PARTY.md`.
 
 ## Made with AI tools
 
