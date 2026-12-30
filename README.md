@@ -1,5 +1,9 @@
 # OUTRUMP
 
+[![OUTRUMP trailer: click to watch it with sound](docs/trailer.webp)](docs/trailer.mp4)
+
+**[Watch the trailer with sound](docs/trailer.mp4)** · [Trailer in full HD (68 MB)](https://github.com/tsenre/outrump/releases/download/v1.0/outrump-trailer.mp4) · **[Download for Windows](https://github.com/tsenre/outrump/releases/latest)**
+
 A free, unofficial, fan-made parody of the 1989 arcade game Turbo OutRun, for PC. The same race from New York to Los Angeles, on the same roads, as it might look in 2026. It runs the original program, with a patch, on its own graphics, sound and input code.
 
 **The game is not included.** You need your own copy of the arcade ROM set (MAME name `toutrun`) in a `.zip` file. What this project adds is applied over it when the program starts; your file is never changed.
@@ -66,11 +70,11 @@ Names in the code are in Spanish; comments are in English. The drawings, sounds 
 
 ## License
 
-GPL-3.0-or-later, see `LICENSE`. It covers this project's own work: not the original game, and not the voices in `data/voices`, which are recordings that belong to others (see `data/voices/NOTICE.txt`; they will be removed on request). Third-party code keeps its own license: see `THIRD_PARTY.md`.
+GPL-3.0-or-later, see `LICENSE`. It covers this project's own work: not the original game, and not the voices in `data/voices`, which are recordings that belong to others (see `data/voices/NOTICE.txt`; they will be removed on request). The trailer in `docs` shows the game and includes some of those voices, so it is not covered either. Third-party code keeps its own license: see `THIRD_PARTY.md`.
 
 ## Made with AI tools
 
-Code, music and pixel art were made with Claude, and several drawings start from sheets made with Gemini. No voice was imitated or generated to sound like a real person.
+Code, music and pixel art were made with Claude, and several drawings start from sheets made with Gemini. The arcade scene and the narrator of the trailer were made with ElevenLabs. No voice was imitated or generated to sound like a real person.
 
 ## Parody
 
