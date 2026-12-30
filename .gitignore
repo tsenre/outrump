@@ -1,0 +1,9 @@
+# Only what has been reviewed goes in. Never game data.
+*.zip
+*.bin
+!/data/patch.bin
+*.exe
+*.o
+/build/
+/recordings/
+options.txt

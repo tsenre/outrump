@@ -1,0 +1,6 @@
+# The same line endings everywhere: build.sh needs them
+* text=auto eol=lf
+*.bin binary
+*.wav binary
+*.png binary
+*.ico binary

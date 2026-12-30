@@ -1,0 +1,17 @@
+THE RECORDINGS IN THIS FOLDER ARE NOT PART OF THE GPL-LICENSED WORK
+
+03, 04, 04-e12, 07, 08, 13, 20, gameover, chica-e5, chica-e9, chica-e13
+    Short clips of public remarks by Donald Trump, taken from recordings
+    published by others and cut for this parody. They belong to their owners.
+    They are real recordings: no voice was imitated or generated.
+    He did not take part in this game and does not endorse it.
+
+10, 14, on
+    Spoken by a text-to-speech voice of Windows.
+
+They are here for parody, in a free program that is not for sale. If you own
+one of these recordings and want it removed, please open an issue and it will
+be taken out.
+
+Nothing else depends on this folder. Without it the program builds and runs
+just the same, with the voices of the original game.
