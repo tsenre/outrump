@@ -1,8 +1,10 @@
 # OUTRUMP
 
-[![OUTRUMP trailer: click to watch it with sound](docs/trailer.webp)](docs/trailer.mp4)
+![OUTRUMP trailer](docs/trailer.webp)
 
-**[Watch the trailer with sound](docs/trailer.mp4)** · [Trailer in full HD (68 MB)](https://github.com/tsenre/outrump/releases/download/v1.0/outrump-trailer.mp4) · **[Download for Windows](https://github.com/tsenre/outrump/releases/latest)**
+Trailer with sound, to download: [small (10 MB)](https://github.com/tsenre/outrump/raw/main/docs/trailer.mp4), [full HD (68 MB)](https://github.com/tsenre/outrump/releases/download/v1.0/outrump-trailer.mp4)
+
+**[Download OUTRUMP for Windows](https://github.com/tsenre/outrump/releases/latest)**
 
 A free, unofficial, fan-made parody of the 1989 arcade game Turbo OutRun, for PC. The same race from New York to Los Angeles, on the same roads, as it might look in 2026. It runs the original program, with a patch, on its own graphics, sound and input code.
 
