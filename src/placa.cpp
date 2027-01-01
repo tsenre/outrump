@@ -52,7 +52,8 @@ unsigned Placa::lee(unsigned a, int n) {
     a &= 0xffffff;
     if (cpu) return bus2(a, n);
     if (a < 0x60000) return rb(&main[a], n);
-    if (a < 0x70000) return rb(&ram[a & 0x7fff], n);
+    if (a < 0x70000) { if (ajeno.manda && (a == 0x60cbc || a == 0x63f04 || a == 0x60b70)) { const unsigned d = m68k_get_reg(nullptr, M68K_REG_PPC); if (ajeno.fantasma && a == 0x60cbc && d == 0xd1f0) return 0xffff >> (n == 1 ? 8 : 0); if (ajeno.fantasma && a == 0x63f04 && d == 0xd4fa) return 0; if (ajeno.delante && d == 0x108bc) return ajeno.delante > 0 ? 1 : 0x1000; }      // the ghost crashes into nobody
+        return rb(&ram[a & 0x7fff], n); }
     switch (a >> 16) {
     case 0x10: return rw(vm.tile, a & 0xffff, n);
     case 0x11: return rw(vm.text, a & 0xfff, n);
@@ -72,10 +73,26 @@ unsigned Placa::crece(unsigned r, unsigned v) {
     if (!ensayo) q = {(uint16_t)z0, (uint16_t)z, cuadros};
     return z > z0 && z0 >= 256 ? (z0 - 256) * z / z0 : v;
 }
+// The distance of the blue car from how far ahead it is on the road. The same sum that the game makes with the speeds (0xc402): each unit of the course is 10.56 % of size
+unsigned Placa::zAjena() {
+    auto fase = [](int e) { return e / 8 * 4 + e % 8; }; const double yo = g16(ram2 + 6) + g16(ram2 + 8) / 65536.; double d = (fase(ajeno.etapa) - fase(g16(ram2 + 0x38))) * 1424 + ajeno.avance - yo, aj = ajeno.ajuste * .97;
+    if (ajeno.hay && std::fabs(d + aj - ajeno.dif) > 6 && std::fabs(ajeno.dif) < 120 && std::fabs(d - ajeno.dif) < 60) aj = ajeno.dif - d;      // on changing stage the count starts from zero, not always at the same place: it must not jump
+    d += aj; if (!ensayo) ajeno.dif = d, ajeno.ajuste = aj, ajeno.hay = true;
+    return (unsigned)(std::clamp(384 * std::exp(-.10562 * d), 1., 4000.) * 65536);
+}
+unsigned Placa::xAjena() const { const int w = (int16_t)g16(ram2 + 0x314); const double x = ajeno.x; return (uint16_t)(int16_t)std::lround((x < 0 ? -x - w : -x + w) + ajeno.dx); }
 void Placa::escribe(unsigned a, unsigned v, int n) {
     a &= 0xffffff;
     if (cpu) { bus2w(a, v, n); return; }
     if (a < 0x60000) return;
+    if (espera && a == 0x60864 && m68k_get_reg(nullptr, M68K_REG_PPC) == 0x1516a) return;
+    if (ajeno.manda && a == 0x63ee0 && n == 1) { const unsigned d = m68k_get_reg(nullptr, M68K_REG_PPC); if (d == 0xc458 || d == 0xc462) return; }      // far behind, the machine moves it to the other road
+    if (ajeno.manda && a >= 0x63f02 && a < 0x63f32 && g16(ram + 0x80c) == 14) { const unsigned d = m68k_get_reg(nullptr, M68K_REG_PPC);
+        if (a == 0x63f31) v &= 0x7f;                              // its owner decides its crashes
+        else if (n == 2 && (a == 0x63f02 || a == 0x63f0c)) v = xAjena();
+        else if (n == 2 && a == 0x63f26) v = 0;                   // and it does not run off in the curves when it is far away
+        else if (n == 2 && a == 0x63f04 && (d == 0xc406 || d == 0xdc58)) { const unsigned z = zAjena(), x = xAjena(); wb(ram + 0x3f04, z >> 16, 2); wb(ram + 0x3f06, z & 0xffff, 2); wb(ram + 0x3f02, x, 2); wb(ram + 0x3f0c, x, 2); wb(ram + 0x3f08, ajeno.vel, 2); if (ajeno.x < 0) ram[0x3ee0] |= 0x40; else ram[0x3ee0] &= ~0x40; return; }
+        else if (n == 2 && a == 0x63f06 && (d == 0xc406 || d == 0xdc58)) return; }
     if (posicion > 1 && (a == 0x608b2 || a == 0x608b3) && a + n == 0x608b4 && v == 0) v = (posicion - 1) / 8;                  // and the leg of four stages
     if (posicion > 1 && a == 0x60d60 && n == 2 && v == 0) v = (posicion - 1) / 8 * 4 + (posicion - 1) % 8;                     // the count of stages in a row follows the stage
     if (posicion > 1 && (a == 0x60860 || a == 0x60861) && a + n == 0x60862 && !g16(&ram[0x860]) && v > 0x10 && v < 0x60) v = 0x60;                     // and a full clock (up to 10 is the countdown of the selection screens)
@@ -182,15 +199,16 @@ static bool escena(const uint16_t* a, const uint16_t* b) {                    //
     for (int k = 8; k < 10; k++) if (std::abs(((a[k] - b[k] + 256) & 511) - 256) > 40) return true;
     return false;
 }
+void Placa::tablas(uint16_t* o) const { for (int v = 0; v < 2; v++) { const uint8_t* b = v ? ram2 + 0xc00 : tabAnt; for (int k = 0; k < 6; k++) { const uint8_t* q = b + (k < 2 ? k * 0x400 : 0xc00 + (k - 2) * 0x800); for (int i = 0; i < 512; i++) *o++ = (uint16_t)(q[i * 2] << 8 | q[i * 2 + 1]); } } }
 bool Placa::futura(uint16_t* out, int pasos, uint16_t* dib) {       // with dib, it starts one frame earlier: it waits for the next drawings and returns them
     static struct { std::vector<char> c[2]; uint8_t r[0x8000], r2[0x8000], mp[32]; uint16_t sc[0x800], rc[0x800], ob[0x100]; VideoMem v; int d[2], es, cp; uint8_t pc, pa; bool sr; unsigned ca, ra, re; } g;
     for (int k = 0; k < 2; k++) { g.c[k] = ctx[k]; g.d[k] = deuda[k]; } memcpy(g.r, ram, sizeof ram); memcpy(g.r2, ram2, sizeof ram2); memcpy(g.mp, mapper, sizeof mapper); memcpy(g.sc, sprcpu, sizeof sprcpu); memcpy(g.ob, objcpu, sizeof objcpu); memcpy(g.rc, roadcpu, sizeof roadcpu);
     g.v = vm; g.es = estado; g.cp = cpu; g.pc = portC; g.pa = pa; g.sr = subReset; g.ca = cambios; g.ra = raros; g.re = resto;
-    const int ciclos = margen ? 191 : 159; static VideoMem w; w = vm; bool ya = !dib; int van = 0; bool fondo = false, otra = false; memcpy(out, vm.road, 0x1000); memcpy(out + 0x800, vm.text + 0x748, 16); ensayo = true;
-    for (int k = 0; k < 262 * (dib ? 7 : 5) && !otra && (van < pasos || !fondo); k++) { int y = (224 + k) % 262, irq = (y == 65 || y == 129 || y == 193) ? 2 : y == 223 ? 4 : 0; for (int t = 0; t < 4; t++) { corre(0, ciclos, irq); corre(1, ciclos, irq == 4 ? 4 : 0); if (cambios != g.ca) { g.ca = cambios; if (ya && van < pasos && vm.roadctl == g.v.roadctl && memcmp(vm.road, out, 0x1000)) { memcpy(out, vm.road, 0x1000); van++; } } }
+    const int ciclos = margen ? 191 : 159; static VideoMem w; w = vm; bool ya = !dib; int van = 0; bool fondo = false, otra = false; memcpy(out, vm.road, 0x1000); memcpy(out + 0x800, vm.text + 0x748, 16); memcpy(tabAnt, ram2 + 0xc00, sizeof tabAnt); tablas(out + 0x808); ensayo = true;
+    for (int k = 0; k < 262 * (dib ? 7 : 5) && !otra && (van < pasos || !fondo); k++) { int y = (224 + k) % 262, irq = (y == 65 || y == 129 || y == 193) ? 2 : y == 223 ? 4 : 0; for (int t = 0; t < 4; t++) { corre(0, ciclos, irq); corre(1, ciclos, irq == 4 ? 4 : 0); if (cambios != g.ca) { g.ca = cambios; if (ya && van < pasos && vm.roadctl == g.v.roadctl && memcmp(vm.road, out, 0x1000)) { memcpy(out, vm.road, 0x1000); tablas(out + 0x808); van++; } memcpy(tabAnt, ram2 + 0xc00, sizeof tabAnt); } }
         otra = (portC ^ g.pc) & 0x20;                         // the screen changes: do not look further
         if (k % 262 != 261 || fondo || !memcmp(vm.spr, w.spr, sizeof vm.spr)) continue;
-        if (!ya) { ya = true; w = vm; memcpy(dib, vm.spr, sizeof vm.spr); memcpy(out, vm.road, 0x1000); memcpy(out + 0x800, vm.text + 0x748, 16); }
+        if (!ya) { ya = true; w = vm; memcpy(dib, vm.spr, sizeof vm.spr); memcpy(out, vm.road, 0x1000); tablas(out + 0x808); memcpy(out + 0x800, vm.text + 0x748, 16); }
         else { fondo = true; memcpy(out + 0x800, vm.text + 0x748, 16); } }   // the background is one step behind that road
     ensayo = false;
     if (otra || !ya || memcmp(vm.text + 0x740, w.text + 0x740, 16) || escena(vm.text + 0x740, w.text + 0x740) || escena(w.text + 0x740, out + 0x800 - 8)) {   // another scene: nothing to bring forward
@@ -198,14 +216,14 @@ bool Placa::futura(uint16_t* out, int pasos, uint16_t* dib) {       // with dib,
     for (int k = 0; k < 2; k++) { ctx[k] = g.c[k]; deuda[k] = g.d[k]; } memcpy(ram, g.r, sizeof ram); memcpy(ram2, g.r2, sizeof ram2); memcpy(mapper, g.mp, sizeof mapper); memcpy(sprcpu, g.sc, sizeof sprcpu); memcpy(objcpu, g.ob, sizeof objcpu); memcpy(roadcpu, g.rc, sizeof roadcpu);
     vm = g.v; estado = g.es; cpu = g.cp; portC = g.pc; pa = g.pa; subReset = g.sr; raros = g.ra; resto = g.re; return ya;
 }
-void Placa::prepara() { if (!toca) return; toca = false; previa.resize(0x1008); hayPrevia = futura(previa.data(), 2, &previa[0x808]); }
+void Placa::prepara() { if (!toca) return; toca = false; previa.resize(CAMINO + 0x800); hayPrevia = futura(previa.data(), 2, &previa[CAMINO]); }
 const uint16_t* Placa::camino() {
     toca = false;
-    if (via.empty()) { via.assign(vm.road, vm.road + 0x800); via.insert(via.end(), vm.text + 0x748, vm.text + 0x750); dibAnt.assign(vm.spr, vm.spr + 0x800); }
+    if (via.empty()) { via.assign(vm.road, vm.road + 0x800); via.insert(via.end(), vm.text + 0x748, vm.text + 0x750); via.resize(CAMINO); dibAnt.assign(vm.spr, vm.spr + 0x800); }
     bool otra = escena(vm.text + 0x740, fonAnt); memcpy(fonAnt, vm.text + 0x740, sizeof fonAnt);
     if (memcmp(dibAnt.data(), vm.spr, sizeof vm.spr)) { memcpy(dibAnt.data(), vm.spr, sizeof vm.spr); quietos = 0;
-        if (hayPrevia && !memcmp(previa.data() + 0x808, vm.spr, sizeof vm.spr)) std::copy(previa.begin(), previa.begin() + 0x808, via.begin()); else { futura(via.data()); directas++; } hayPrevia = false; }
-    else if (++quietos > 3 || otra) { memcpy(via.data(), vm.road, sizeof vm.road); memcpy(&via[0x800], vm.text + 0x748, 16); }
+        if (hayPrevia && !memcmp(previa.data() + CAMINO, vm.spr, sizeof vm.spr)) std::copy(previa.begin(), previa.begin() + CAMINO, via.begin()); else { futura(via.data()); directas++; } hayPrevia = false; }
+    else if (++quietos > 3 || otra) { memcpy(via.data(), vm.road, sizeof vm.road); memcpy(&via[0x800], vm.text + 0x748, 16); memcpy(tabAnt, ram2 + 0xc00, sizeof tabAnt); tablas(&via[0x808]); }
     else if (quietos == 1) { toca = true; if (!aparte) prepara(); }
     return via.data();
 }

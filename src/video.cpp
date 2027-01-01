@@ -82,9 +82,9 @@ int Video::grupo(const Datos& D, std::string& aviso) {
 }
 // The two endings. If you win, a tow truck takes the blue car away with its tariff and the tycoons run after it; if the rival wins, he drives across the screen with the girl and Trump runs after them
 void Video::escena(const VideoMem& m) {
-    auto pinta = [&](int k, double x, int pie, int f) { const Lamina& L = pieza_[k]; if (!L.n) return; const int U = (k < FGANA ? 96 + k * 2 : 104 + (k - TURBA) % 6 * 2) /* two palettes for each piece, from 96 to 115; the mob and the tycoons are never on screen together */; std::copy(L.col.begin(), L.col.end(), colp_ + U * 16); const uint8_t* p = &L.px[f % L.n * L.w * L.h]; const int x0 = (int)std::floor(x), y = pie - L.h;
+    auto pinta = [&](int k, double x, int pie, int f) { const Lamina& L = pieza_[k]; if (!L.n) return; if (apunta_ && k != RIGGED) { apunta_->push_back({k, f % L.n, x, (double)(pie - L.h), L.w, L.h}); return; } const int U = (k < FGANA ? 96 + k * 2 : 104 + (k - TURBA) % 6 * 2) /* two palettes for each piece, from 96 to 115; the mob and the tycoons are never on screen together */; std::copy(L.col.begin(), L.col.end(), colp_ + U * 16); const uint8_t* p = &L.px[f % L.n * L.w * L.h]; const int x0 = (int)std::floor(x), y = pie - L.h;
         for (int j = 0; j < L.h; j++) for (int i = 0; i < L.w; i++) { const int c = p[j * L.w + i], X = x0 + i, Y = y + j; if (c && X >= -M && X < 320 + M && Y >= 0 && Y < H) buf_[Y * W + X + M] = 0xb000 | U << 4 | c; } };
-    const double t = (m.foto - 1) / 60.; const int SUELO = 206, f = m.foto / 4;
+    const double t = (m.foto - 1 + adelanto_) / 60.; const int SUELO = 206, f = m.foto / 4;
     if (!m.pierde) { const double u = std::fmod(t, (2 * M + 320 + 530) / 66. + 2) - 1, x = 320 + M - 66 * u;       // behind the tow truck, the tycoons: first, the owner of the car
         if (u > 0) { for (int k = 5; k >= 0; k--) pinta(MAGNATE + k, x + 226 + k * 47 + (k ? 3 : 2) * std::sin(t * (1.1 + k * .17) + k * 2), SUELO + 1 + (k & 1) * 3, (m.foto + k * 5) / 7); pinta(GRUA, x, SUELO, f); } return; }
     // the rival's car with the girl, Trump losing ground behind it and, a few metres away, the mob
@@ -109,7 +109,7 @@ void Video::baila(const VideoMem& m, int donde) {
     // the steps: eight beats of dancing, two of clapping and the letters U, S, A with the arms
     static const int8_t orden[7] = {1, 4, 0, 2, 3, 5, 6}, SITIO[7] = {9, 23, 36, 75, 88, 101, 56}, SUBE[7] = {1, 8, 2, 2, 8, 1, -1}; const int t = golpe % 16;
     for (int q : orden) { if (q == 6 && m.pierde && donde == 2) continue;      // Trump is running after the car
-        const int H7 = U0 + (q == 6 ? 7 : q); memcpy(colp_ + H7 * 16, colb_[q], 32); int p = t < 8 ? ((q == 6 ? t : t + q) & 1) * 2 + medio : t < 10 ? 4 + medio : 6 + (t - 10) / 2 * 2 + medio; if (triste) p = 12 + ((m.baile / 40 + q * 2) % 5 == 0); const uint8_t* f = &bailan_[q][p * BW * BH]; const int bx = x0 + SITIO[q] - BW / 2, by = suelo - SUBE[q] - 62;
+        const int H7 = U0 + (q == 6 ? 7 : q); memcpy(colp_ + H7 * 16, colb_[q], 32); int p = t < 8 ? ((q == 6 ? t : t + q) & 1) * 2 + medio : t < 10 ? 4 + medio : 6 + (t - 10) / 2 * 2 + medio; if (triste) p = 12 + ((m.baile / 40 + q * 2) % 5 == 0); const uint8_t* f = &bailan_[q][p * BW * BH]; const int bx = x0 + SITIO[q] - BW / 2, by = suelo - SUBE[q] - 62; if (apunta_) { apunta_->push_back({100 + q, p, (double)bx, (double)by, BW, BH}); continue; }
         for (int y = 0; y < BH; y++) for (int x = 0; x < BW; x++) if (f[y * BW + x]) pon(bx + x, by + y, H7, f[y * BW + x]); }
 }
 const Propio* Video::propio(const Trozo& t, int etapa) const {

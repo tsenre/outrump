@@ -9,6 +9,7 @@
 typedef Datos::Bytes Bytes;
 bool Lector::lee(void* p, size_t n) { if (!b || i + n > b->size()) return false; memcpy(p, b->data() + i, n); i += n; return true; }
 static bool leeFichero(const std::string& n, Bytes& o) { FILE* f = fopen(n.c_str(), "rb"); if (!f) return false; o.clear(); static uint8_t b[65536]; for (size_t k; (k = fread(b, 1, sizeof b, f)) > 0; ) o.insert(o.end(), b, b + k); fclose(f); return true; }
+static bool leeEntero(const std::string& n, Bytes& o) { FILE* f = fopen(n.c_str(), "rb"); if (!f) return false; fseek(f, 0, SEEK_END); const long k = ftell(f); fseek(f, 0, SEEK_SET); o.resize(k > 0 ? k : 0); const bool va = k > 0 && fread(o.data(), 1, k, f) == (size_t)k; fclose(f); return va; }      // in one go: several threads read at the same time
 static uint32_t n4(const Bytes& d, size_t a, int k = 4) { uint32_t v = 0; for (int i = 0; i < k; i++) v |= (uint32_t)d[a + i] << 8 * i; return v; }
 bool Datos::abre(const std::string& fichero, const std::string& carpeta, std::string& e) {
     f_.clear(); im_.clear(); Bytes d; if (!leeFichero(fichero, d)) { e = "Missing " + fichero; return false; } e = "Damaged file: " + fichero;
@@ -50,9 +51,9 @@ bool Datos::parche(const Rom& r, Rom& n, std::string& e) {
     decryptRom(n); e.clear(); return true;
 }
 // Reader for PNG files with 8 bits per channel or less, not interlaced
-static bool leePng(const std::vector<uint8_t>& d, Imagen& im, std::string& e) {
+static bool leePng(const std::vector<uint8_t>& d, Imagen& im, std::string& e, int maxW = 1024) {
     auto g = [&](size_t a) { return (uint32_t)d[a] << 24 | d[a + 1] << 16 | d[a + 2] << 8 | d[a + 3]; }; if (d.size() < 57 || g(0) != 0x89504e47) { e = "is not a PNG file"; return false; }
-    int w = g(16), h = g(20), pr = d[24], tipo = d[25]; int can = tipo == 0 || tipo == 3 ? 1 : tipo == 4 ? 2 : tipo == 2 ? 3 : 4; if (w < 1 || h < 1 || w > 1024 || h > 32768 || pr > 8 || (can > 1 && pr != 8) || d[28]) { e = "unsupported PNG format (use 8 bits, not interlaced)"; return false; }
+    int w = g(16), h = g(20), pr = d[24], tipo = d[25]; int can = tipo == 0 || tipo == 3 ? 1 : tipo == 4 ? 2 : tipo == 2 ? 3 : 4; if (w < 1 || h < 1 || w > maxW || h > 32768 || pr > 8 || (can > 1 && pr != 8) || d[28]) { e = "unsupported PNG format (use 8 bits, not interlaced)"; return false; }
     std::vector<uint8_t> z, pal, tr; for (size_t a = 8; a + 12 <= d.size(); ) { size_t k = g(a); uint32_t t = g(a + 4); if (k > d.size() - a - 12) break; auto* v = t == 0x49444154 ? &z : t == 0x504c5445 ? &pal : t == 0x74524e53 ? &tr : nullptr; if (v) v->insert(v->end(), d.begin() + a + 8, d.begin() + a + 8 + k); a += k + 12; }
     if (z.size() < 6) { e = "empty PNG"; return false; } Infla inf{z.data() + 2, z.size() - 2}; int fila = (w * can * pr + 7) / 8, bp = can * pr / 8; if (!bp) bp = 1; if (!inf.corre() || inf.o.size() < (size_t)(fila + 1) * h) { e = "damaged PNG"; return false; }
     std::vector<uint8_t>& o = inf.o; im.w = w; im.h = h; im.px.assign(w * h, 0);
@@ -63,3 +64,4 @@ static bool leePng(const std::vector<uint8_t>& d, Imagen& im, std::string& e) {
     return true;
 }
 bool Datos::png(const std::string& n, Imagen& im, std::string& e) const { if (const Bytes* b = busca(n)) return leePng(*b, im, e); auto i = im_.find(n); if (i == im_.end()) { e = "missing"; return false; } im = i->second; return true; }
+bool leePng(const std::string& f, Imagen& im, std::string& e, int maxW) { Bytes b; if (!leeEntero(f, b)) { e = "missing"; return false; } return leePng(b, im, e, maxW); }

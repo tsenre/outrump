@@ -10,7 +10,7 @@ public:
     bool carga(const Datos& d, std::string& aviso);
     void prepara(const Vista& v, const uint8_t* tiles, int M, uint16_t* col);   // works out the layers of this picture; col: where to leave their colours
     const uint16_t* capa(int k, int pagina) const { int p = pagina - base_[k]; return sirve_ && p >= 0 && p < (k ? 3 : 4) ? capa_[k].data() + trozo(k, p) * 512 : nullptr; }     // 2048 pixels per row
-    bool activo() const { return sirve_; }
+    bool activo() const { return sirve_; } bool foto = false;      // foto: hd.cpp paints the background; here only what flies
     bool puesta(const VideoMem& m) const;                      // are the backgrounds of its stage loaded?
     double delante(const Vista& v, uint16_t* buf, int W);      // whatever overtakes the car, among the objects of the road; returns its size per unit (0: there is nothing), and without buf it does not draw
 private:

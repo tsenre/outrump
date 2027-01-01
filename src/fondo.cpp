@@ -301,21 +301,21 @@ void Fondo::prepara(const Vista& v, const uint8_t* tiles, int M, uint16_t* col) 
     if (etapa_ != e || T < ini_) { etapa_ = e; ini_ = T; desde_ = -1; visto_ = T; for (auto& s : cruce_) s.n = -1; apunta(); } H = T - ini_; sirve_ = true;
     switch (e) {
     case 1: remolque(0, 46, 9, 26, 122, "pancarta1"); flota(1, 80, 2, -9, 128, "dirigible", 0); helicoptero(2, 52, 30, -30, 176, false); estela(3, 60, 24, 24, 112); bandada(4, 34, 5, 17, 168, 0x586880); break;
-    case 2: washington(); helicoptero(0, 38, 27, 30, 168, false); bandada(1, 30, 14, -16, 150, 0x406070); estela(2, 55, 20, -22, 118); break;
-    case 3: pittsburgh(); estela(0, 40, 3, 24, 116); bandada(1, 28, 10, -18, 160, 0x5870a0); flota(2, 70, 18, 8, 150, "globo2", .4); break;
+    case 2: if (!foto) washington(); helicoptero(0, 38, 27, 30, 168, false); bandada(1, 30, 14, -16, 150, 0x406070); estela(2, 55, 20, -22, 118); break;
+    case 3: if (!foto) pittsburgh(); estela(0, 40, 3, 24, 116); bandada(1, 28, 10, -18, 160, 0x5870a0); flota(2, 70, 18, 8, 150, "globo2", .4); break;
     case 4: bandada(0, 24, 3, 17, 150, 0x400818); bandada(1, 31, 12, 14, 172, 0x500c18); flota(2, 60, 15, -8, 150, "globo1", .3); break;
-    case 5: ventanas(); fugaz(0, 9, 3); fugaz(1, 13, 7); reactor(2, 34, 4, 30, 140, true); reactor(3, 47, 22, -24, 122, true); baliza(1, 385, 192, 0); baliza(1, 128, 186, 1.5); baliza(1, 640, 186, 1.5); helicoptero(4, 55, 32, 26, 172, true); break;
+    case 5: if (!foto) ventanas(); fugaz(0, 9, 3); fugaz(1, 13, 7); reactor(2, 34, 4, 30, 140, true); reactor(3, 47, 22, -24, 122, true); if (!foto) baliza(1, 385, 192, 0); if (!foto) baliza(1, 128, 186, 1.5); if (!foto) baliza(1, 640, 186, 1.5); helicoptero(4, 55, 32, 26, 172, true); break;
     case 6: if (m.vuelo) escribe47(m.vuelo / 60. + T - m.reloj / 60. - 5); flota(0, 60, 1, 8, 170, "globo0", .5); flota(1, 60, 6, 9, 150, "globo1", .3); flota(2, 60, 13, 7, 176, "globo2", .6); flota(3, 60, 30, -8, 160, "globo1", .4); estela(4, 50, 20, -24, 112); break;
-    case 7: memphis(); reactor(0, 30, 5, 34, 150, false); reactor(1, 30, 17, 34, 136, false); bandada(2, 33, 11, -15, 165, 0x584038); break;
+    case 7: if (!foto) memphis(); reactor(0, 30, 5, 34, 150, false); reactor(1, 30, 17, 34, 136, false); bandada(2, 33, 11, -15, 165, 0x584038); break;
     case 8: estrellas(260, 60, 236); choque(0, 19, 2.5); fugaz(1, 7, 2); fugaz(2, 11, 6); reactor(3, 45, 20, -26, 150, true); break;
-    case 9: ventanas(); rotulo(1, 399, 205, 445, 216, 0xf850a8, std::fmod(T, 6) > .5 && (std::fmod(T, 6) < .7 || std::fmod(T, 6) > .85)); remolque(0, 44, 6, 26, 150, "pancarta9"); bandada(1, 26, 3, -16, 170, 0x502860); break;
-    case 10: rotulo(1, 416, 210, 496, 216, 0xf0f0f8, std::fmod(T, 5) > .3); { double q = std::fmod(T, 2.4); rotulo(1, 436, 176, 470, 208, 0x40e8f8, q < 1.7 || q > 1.9); } reactor(0, 42, 6, 28, 130, false); bandada(1, 30, 12, 15, 160, 0x503868); break;
-    case 11: sanAntonio(); bandada(0, 30, 16, 16, 156, 0x605048); estela(1, 55, 24, -24, 112); break;
-    case 12: muro(); dallas(); bandada(0, 30, 6, -16, 150, 0x201808); break;
-    case 13: oklahoma(); tornado(); bandada(0, 26, 4, 20, 156, 0x405038); break;
+    case 9: if (!foto) ventanas(); if (!foto) rotulo(1, 399, 205, 445, 216, 0xf850a8, std::fmod(T, 6) > .5 && (std::fmod(T, 6) < .7 || std::fmod(T, 6) > .85)); remolque(0, 44, 6, 26, 150, "pancarta9"); bandada(1, 26, 3, -16, 170, 0x502860); break;
+    case 10: if (!foto) rotulo(1, 416, 210, 496, 216, 0xf0f0f8, std::fmod(T, 5) > .3); { double q = std::fmod(T, 2.4); if (!foto) rotulo(1, 436, 176, 470, 208, 0x40e8f8, q < 1.7 || q > 1.9); } reactor(0, 42, 6, 28, 130, false); bandada(1, 30, 12, 15, 160, 0x503868); break;
+    case 11: if (!foto) sanAntonio(); bandada(0, 30, 16, 16, 156, 0x605048); estela(1, 55, 24, -24, 112); break;
+    case 12: if (!foto) muro(); if (!foto) dallas(); bandada(0, 30, 6, -16, 150, 0x201808); break;
+    case 13: if (!foto) oklahoma(); if (!foto) tornado(); bandada(0, 26, 4, 20, 156, 0x405038); break;
     case 14: for (int i = 0; i < 3; i++) estampa(1, "ventilador", 330, 162 + 24 * i, ENCIMA, (int)(T * (i == 1 ? 26 : 30) + i * 5) & 31, 32);
         for (int i = 0; i < 150; i++) { double s = 9 + 12 * suerte(i, 1), y = std::fmod(T * s + 170 * suerte(i, 2), 170); pon(1, (int)(1536 * suerte(i, 3) + 5 * std::sin(T * .9 + i) - T * 6), 76 + (int)y, 0xf8f8ff, ENCIMA, .8 + .2 * suerte(i, 4)); } estela(3, 60, 12, 22, 116); break;
-    case 15: area51(); bandada(0, 30, 9, 15, 164, 0x604010); break;
-    case 16: ventanas(); fugaz(0, 8, 3); fugaz(1, 12, 6); reactor(2, 36, 5, -30, 136, true); helicoptero(3, 44, 14, 28, 168, true); for (int i = 0; i < 3; i++) foco(250 + i * 110, 236, 3.1416 + .5 * std::sin(T * (.5 + .13 * i) + i * 2), .035); break;
+    case 15: if (!foto) area51(); bandada(0, 30, 9, 15, 164, 0x604010); break;
+    case 16: if (!foto) ventanas(); fugaz(0, 8, 3); fugaz(1, 12, 6); reactor(2, 36, 5, -30, 136, true); helicoptero(3, 44, 14, 28, 168, true); for (int i = 0; i < 3; i++) foco(250 + i * 110, 236, 3.1416 + .5 * std::sin(T * (.5 + .13 * i) + i * 2), .035); break;
     }
 }

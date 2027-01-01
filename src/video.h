@@ -29,6 +29,7 @@ struct Vista { const VideoMem* m = nullptr; double ahora = -9; std::vector<Trozo
 void lista(const uint16_t* spr, std::vector<Trozo>& v, const uint16_t* obj = nullptr);
 void lineas(const uint16_t* road, Linea* l);
 class Video {
+    friend class Hd;                                 // the high resolution renderer (hd.cpp) reads the graphics from here
 public:
     static constexpr int H = 224, MAXM = 128;
     int M = 0, W = 320;                             // M: extra pixels on each side (wide screen); W = 320 + 2 * M
@@ -49,6 +50,7 @@ private:
     uint8_t pri_[(320 + 2 * MAXM) * H]; uint16_t buf_[(320 + 2 * MAXM) * H], fila_[1024];
     std::map<std::string, std::shared_ptr<Propio>> propio_; std::vector<std::shared_ptr<Propio>> suelto_; uint16_t colp_[256 * 16]; std::shared_ptr<Fondo> fondo_;       // colp_: the second half belongs to the animated backgrounds
     struct Lamina { int w = 0, h = 0, n = 0; std::vector<uint8_t> px; std::vector<uint16_t> col; }; Lamina pieza_[19]; bool mesa_ = false;        // mesa_: the high score table with our car is on screen
+    struct Puesto { int que, f; double x, y; int w, h; }; std::vector<Puesto>* apunta_ = nullptr; double adelanto_ = 0;       // for the high resolution renderer: the characters of the ending are not painted, where they go is noted down
     void escena(const VideoMem& m); std::vector<uint8_t> bailan_[7]; uint16_t colb_[7][16]; void baila(const VideoMem& m, int donde); bool hay_[0x400] = {}; const Propio* propio(const Trozo& t, int etapa) const;
     void plane(const Vista& v, int which, int cat, uint8_t p);
     void text(const VideoMem& m, int cat, uint8_t p);

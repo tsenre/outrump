@@ -28,6 +28,8 @@ public:
     void corre(int c, int ciclos, int irq);
     bool andar = true; std::vector<std::pair<unsigned, int>> andan; void peatones();   // those who stopped outside the 4:3 area keep walking until they leave
     void ancho(int margen);                 // wide screen: extra pixels on each side (0 = original); the game itself places more objects
+    static constexpr int CAMINO = 0x808 + 2 * 6 * 512;      // what camino() returns: the road, the position of the background and the road tables of the second processor (two moments: centre of 0, centre of 1 and four of heights)
+    void tablas(uint16_t* out) const; uint8_t tabAnt[0x2c00]{};
     const uint16_t* camino();               // the road that belongs to the current drawings: the game shows it two steps later; the last 8 words are the background position
     bool futura(uint16_t* out, int pasos = 2, uint16_t* dib = nullptr); bool ensayo = false, sordo = false; int chica = 0, adios = 0, letrero = 0, despide = 0, tormenta = 0, falta = 0, lejos = 0; unsigned cambios = 0; unsigned esperas = 0; bool atomico = true; bool trazaLejos = true; bool proporcion = true; std::vector<uint16_t> via, dibAnt, previa; bool hayPrevia = false; int directas = 0; bool toca = false, aparte = false;   // aparte: the caller runs prepara() in its spare time
     void prepara();                         // computes the road of the next drawings in advance
@@ -35,4 +37,7 @@ public:
     int margen = 0;
     int posicion = 0;                       // stage to start at (0 = normal)
     int deuda[2]{}; unsigned resto = 0;
+    // The blue car driven from outside (a saved run or another player, in rival.cpp): instead of what the machine decides, its record (0x3ee0) gets the place it is told
+    struct Ajeno { bool manda = false, fantasma = false; int etapa = 0, vel = 0, delante = 0; double avance = 0, x = 0, dx = 0, dif = 0, ajuste = 0; bool hay = false; } ajeno;      // etapa: ram2[0x38]; delante: who crosses the checkpoint first (1 the other, -1 me, 0 let the game see); dif: how far ahead it is
+    bool espera = false; unsigned zAjena(); unsigned xAjena() const;      // espera: the start does not run until the other one is there
 };

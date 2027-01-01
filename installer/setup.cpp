@@ -7,6 +7,8 @@
 #include <commctrl.h>
 #include <shlobj.h>
 #include <shobjidl.h>
+#include <algorithm>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -15,12 +17,27 @@ static const wchar_t *TITLE = L"" NAME, *KEY = L"Software\\Microsoft\\Windows\\C
 static const struct { int id; const wchar_t* name; } FILES[] = {{10, L"outrump.exe"}, {11, L"LICENSE.txt"}, {12, L"THIRD_PARTY.txt"}, {13, L"outrump.dat"}, {14, L"VOICES.txt"}};      // kept inside this .exe
 static const wchar_t* INSTALLED[] = {L"outrump.exe", L"LICENSE.txt", L"THIRD_PARTY.txt", L"VOICES.txt", L"outrump.dat", L"toutrun.zip", L"options.txt", L"install.log", L"uninstall.exe"};      // all that is ever removed
 
+// The 3D drawings (the hd folder) come after the program, in a .zip without compression: tools/pack.cpp
 static W self() { wchar_t b[2048]; GetModuleFileNameW(0, b, 2048); return b; }
 static W folderOf(const W& f) { return f.substr(0, f.rfind(L'\\')); }
 static std::string utf8(const W& w) { const int n = WideCharToMultiByte(CP_UTF8, 0, w.data(), (int)w.size(), 0, 0, 0, 0); std::string s(n, 0); WideCharToMultiByte(CP_UTF8, 0, w.data(), (int)w.size(), &s[0], n, 0, 0); return s; }
 static W wide(const std::string& s) { const int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), 0, 0); W w(n, 0); MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), &w[0], n); return w; }
 static bool exists(const W& f) { return GetFileAttributesW(f.c_str()) != INVALID_FILE_ATTRIBUTES; }
 static bool write(const W& f, const void* p, size_t n) { HANDLE h = CreateFileW(f.c_str(), GENERIC_WRITE, 0, 0, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0); if (h == INVALID_HANDLE_VALUE) return false; DWORD k = 0; const bool ok = WriteFile(h, p, (DWORD)n, &k, 0) && k == n; return CloseHandle(h) && ok; }
+struct Mapped { const uint8_t* p = nullptr; size_t n = 0; HANDLE f = INVALID_HANDLE_VALUE, m = 0; Mapped(const W& s) { f = CreateFileW(s.c_str(), GENERIC_READ, FILE_SHARE_READ, 0, OPEN_EXISTING, 0, 0); LARGE_INTEGER k; if (f == INVALID_HANDLE_VALUE || !GetFileSizeEx(f, &k)) return; m = CreateFileMappingW(f, 0, PAGE_READONLY, 0, 0, 0); if (m) p = (const uint8_t*)MapViewOfFile(m, FILE_MAP_READ, 0, 0, 0); if (p) n = k.QuadPart; } ~Mapped() { if (p) UnmapViewOfFile(p); if (m) CloseHandle(m); if (f != INVALID_HANDLE_VALUE) CloseHandle(f); } Mapped(const Mapped&) = delete; };
+static bool ours(const std::string& s) { return s.rfind("hd\\", 0) == 0 && s.find("..") == s.npos && s.find(':') == s.npos; }      // the only other files that are written or removed: those of the hd folder
+struct Piece { const uint8_t* p; size_t n; uint32_t crc; };
+static uint32_t crcOf(const uint8_t* p, size_t n) { static uint32_t t[256]; if (!t[1]) for (uint32_t i = 0; i < 256; i++) { uint32_t c = i; for (int k = 0; k < 8; k++) c = c & 1 ? c >> 1 ^ 0xedb88320 : c >> 1; t[i] = c; } uint32_t c = ~0u; while (n--) c = c >> 8 ^ t[(c ^ *p++) & 255]; return ~c; }
+// What is after the program; begin: where it starts (the size of the program alone). False if it is damaged
+static bool extras(const Mapped& q, std::map<std::string, Piece>& l, size_t& begin) {
+    l.clear(); begin = q.n; if (!q.p || q.n < 0x200) return false; auto n = [&](size_t a, int k) { uint32_t v = 0; for (int i = 0; i < k; i++) v |= (uint32_t)q.p[a + i] << 8 * i; return v; };
+    const size_t pe = n(0x3c, 4); if (pe + 0x108 > q.n) return false; size_t end = 0; const size_t sec = pe + 24 + n(pe + 20, 2); for (unsigned i = 0; i < n(pe + 6, 2); i++) { const size_t s = sec + i * 40; if (s + 40 > q.n) return false; end = std::max(end, (size_t)n(s + 16, 4) + n(s + 20, 4)); }
+    if (end >= q.n) return end == q.n; begin = end; const size_t e = q.n - 22; if (e < end || n(e, 4) != 0x06054b50) return false; size_t a = end + n(e + 16, 4);
+    for (int i = n(e + 10, 2); i--; ) { if (a + 46 > q.n || n(a, 4) != 0x02014b50) return false; const size_t k = n(a + 28, 2), m = n(a + 24, 4), at = end + n(a + 42, 4) + 30 + k; if (a + 46 + k > q.n || at + m > q.n || n(a + 10, 2)) return false;
+        std::string s((const char*)q.p + a + 46, k); for (auto& c : s) if (c == '/') c = '\\'; if (!ours(s)) return false; l[s] = {q.p + at, m, n(a + 16, 4)}; a += 46 + k; }
+    return true;
+}
+static std::vector<std::string> logged(const W& dir) { std::vector<std::string> r; Mapped q(dir + L"\\install.log"); std::string s; for (size_t i = 0; i < q.n; i++) if (q.p[i] == '\n') { if (ours(s)) r.push_back(s); s.clear(); } else if (q.p[i] != '\r') s += (char)q.p[i]; return r; }
 static W known(REFKNOWNFOLDERID id) { PWSTR p = 0; W r; if (SUCCEEDED(SHGetKnownFolderPath(id, 0, 0, &p))) r = p; CoTaskMemFree(p); return r; }
 static W onDesktop() { return known(FOLDERID_Desktop) + L"\\" + TITLE + L".lnk"; }
 static W onMenu() { return known(FOLDERID_Programs) + L"\\" + TITLE + L".lnk"; }
@@ -41,22 +58,28 @@ static bool check(const W& f, std::string& why) { if (f.empty()) { why.clear(); 
 static bool install(const W& dir, const W& rom, bool desktop, W& bad) {
     const W exe = dir + L"\\" + EXE, copy = dir + L"\\" + ROM; std::string why, log; if (!check(rom, why)) { bad = wide(why); return false; }
     if (running(exe)) { bad = L"The game is running. Close it and try again."; return false; }
-    makeFolders(dir); size_t total = 0;
+    const Mapped me(self()); std::map<std::string, Piece> more; size_t alone = 0; if (!extras(me, more, alone)) { bad = L"This installer is damaged. Please download it again."; return false; }
+    for (auto& q : more) if (crcOf(q.second.p, q.second.n) != q.second.crc) { bad = L"This installer is damaged. Please download it again."; return false; }
+    makeFolders(dir); size_t total = 0; const std::vector<std::string> before = logged(dir);
+    for (auto& q : more) { const W f = dir + L"\\" + wide(q.first); makeFolders(folderOf(f)); if (!write(f, q.second.p, q.second.n)) { bad = L"Cannot write to:\n" + dir + L"\n\nIs there enough free space?"; return false; } total += q.second.n; log += q.first + "\n"; }
+    for (auto& s : before) if (!more.count(s)) DeleteFileW((dir + L"\\" + wide(s)).c_str());      // what an older version had and is no longer needed
     for (auto& f : FILES) { HRSRC q = FindResourceW(0, MAKEINTRESOURCEW(f.id), RT_RCDATA); const DWORD n = q ? SizeofResource(0, q) : 0; const void* p = n ? LockResource(LoadResource(0, q)) : 0; if (!p || !write(dir + L"\\" + f.name, p, n)) { bad = L"Cannot write to:\n" + dir; return false; } total += n; log += utf8(f.name) + "\n"; }
     if (_wcsicmp(rom.c_str(), copy.c_str()) && !CopyFileW(rom.c_str(), copy.c_str(), FALSE)) { bad = L"Cannot write to:\n" + dir; return false; }
     if (!check(copy, why)) { bad = L"The ROM set could not be copied. Please try again."; return false; }
-    log += utf8(ROM) + "\n"; const W un = dir + L"\\uninstall.exe"; if (!write(dir + L"\\install.log", log.data(), log.size()) || (_wcsicmp(self().c_str(), un.c_str()) && !CopyFileW(self().c_str(), un.c_str(), FALSE))) { bad = L"Cannot write to:\n" + dir; return false; }
+    log += utf8(ROM) + "\n"; const W un = dir + L"\\uninstall.exe"; if (!write(dir + L"\\install.log", log.data(), log.size()) || (_wcsicmp(self().c_str(), un.c_str()) && !write(un, me.p, alone))) { bad = L"Cannot write to:\n" + dir; return false; }
     shortcut(onMenu(), exe, dir); if (desktop) shortcut(onDesktop(), exe, dir);
     HKEY k; if (!RegCreateKeyExW(HKEY_CURRENT_USER, KEY, 0, 0, 0, KEY_WRITE, 0, &k, 0)) {
         auto put = [&](const wchar_t* q, const W& v) { RegSetValueExW(k, q, 0, REG_SZ, (const BYTE*)v.c_str(), (DWORD)(v.size() + 1) * 2); }; auto num = [&](const wchar_t* q, DWORD v) { RegSetValueExW(k, q, 0, REG_DWORD, (BYTE*)&v, 4); };
         put(L"DisplayName", TITLE); put(L"DisplayVersion", L"" VERSION); put(L"DisplayIcon", exe); put(L"InstallLocation", dir); put(L"UninstallString", L"\"" + un + L"\" /uninstall"); put(L"QuietUninstallString", L"\"" + un + L"\" /uninstall /S");
-        num(L"EstimatedSize", (DWORD)(total / 512)); num(L"NoModify", 1); num(L"NoRepair", 1); RegCloseKey(k); }
+        num(L"EstimatedSize", (DWORD)((total + alone) / 1024)); num(L"NoModify", 1); num(L"NoRepair", 1); RegCloseKey(k); }
     return true;
 }
-// Removes only what the installer put there: anything the player added (recordings...) stays
+// Removes only what the installer put there: anything else (recordings, ghosts...) stays
 static bool uninstall(const W& dir, W& bad) {
     const W exe = dir + L"\\" + EXE; if (!exists(dir + L"\\install.log")) { bad = L"install.log was not found, so nothing was removed."; return false; }
     if (running(exe)) { bad = L"The game is running. Close it and try again."; return false; }
+    const std::vector<std::string> l = logged(dir); for (auto& s : l) { const W f = dir + L"\\" + wide(s); for (int t = 0; t < 20 && exists(f) && !DeleteFileW(f.c_str()); t++) Sleep(50); }
+    for (auto& s : l) for (W d = folderOf(dir + L"\\" + wide(s)); d.size() > dir.size(); d = folderOf(d)) RemoveDirectoryW(d.c_str());      // only if they are empty
     for (auto f : INSTALLED) for (int t = 0; t < 40 && exists(dir + L"\\" + f) && !DeleteFileW((dir + L"\\" + f).c_str()); t++) Sleep(100);
     RemoveDirectoryW(dir.c_str()); for (const W& a : {onDesktop(), onMenu()}) if (exists(a) && !_wcsicmp(target(a).c_str(), exe.c_str())) DeleteFileW(a.c_str());
     if (!_wcsicmp(previous().c_str(), dir.c_str())) RegDeleteKeyW(HKEY_CURRENT_USER, KEY);
@@ -131,7 +154,7 @@ int WINAPI wWinMain(HINSTANCE I, HINSTANCE, PWSTR, int) {
     verdict = add(L"STATIC", L"", SS_NOPREFIX, 32, 132, 496, 66); lRom = add(L"STATIC", L"Your ROM set:", 0, 32, 92, 100, 22); eRom = add(L"EDIT", L"", WS_TABSTOP | ES_AUTOHSCROLL, 136, 90, 296, 28); bRom = add(L"BUTTON", L"Browse...", WS_TABSTOP, 440, 89, 88, 30);
     lDir = add(L"STATIC", L"Install in:", 0, 32, 212, 100, 22); eDir = add(L"EDIT", folder.c_str(), WS_TABSTOP | ES_AUTOHSCROLL, 136, 210, 296, 28); bDir = add(L"BUTTON", L"Browse...", WS_TABSTOP, 440, 209, 88, 30);
     cDesk = add(L"BUTTON", L"", WS_TABSTOP | BS_AUTOCHECKBOX, 136, 250, 18, 24); tDesk = add(L"STATIC", L"Desktop shortcut", SS_NOTIFY, 158, 252, 200, 22); SendMessageW(cDesk, BM_SETCHECK, desktop ? BST_CHECKED : BST_UNCHECKED, 0);
-    note = add(L"STATIC", L"A copy of your ROM set is kept with the program. Your file is not changed, and nothing is sent anywhere.", 0, 32, 288, 496, 44);
+    note = add(L"STATIC", L"A copy of your ROM set is kept with the program. Your file is not changed, and it is never sent anywhere.", 0, 32, 288, 496, 44);
     bGo = add(L"BUTTON", L"Install", WS_TABSTOP | BS_DEFPUSHBUTTON, 328, 346, 96, 32); bNo = add(L"BUTTON", L"Cancel", WS_TABSTOP, 432, 346, 96, 32);
     SetWindowTextW(eRom, rom.c_str()); examine(); ShowWindow(win, SW_SHOW); SetForegroundWindow(win); SetFocus(good ? bGo : bRom);
     MSG m; while (GetMessageW(&m, 0, 0, 0) > 0) if (!IsDialogMessageW(win, &m)) { TranslateMessage(&m); DispatchMessageW(&m); }

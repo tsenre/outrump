@@ -7,3 +7,7 @@
 /build/
 /recordings/
 options.txt
+# The 3D drawings (680 MB) go in the installer, not in the repository
+/hd/
+/ghosts/
+network.txt

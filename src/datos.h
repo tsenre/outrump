@@ -17,3 +17,4 @@ private:
     std::map<std::string, Bytes> f_; std::map<std::string, Imagen> im_;
 };
 struct Lector { const Datos::Bytes* b; size_t i = 0; bool lee(void* p, size_t n); };      // reads a file bit by bit
+bool leePng(const std::string& fichero, Imagen& im, std::string& error, int maxW = 1024);      // a PNG file on disk (the 3D drawings are loose files)
