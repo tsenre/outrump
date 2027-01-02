@@ -6,7 +6,7 @@
 
 A free, unofficial, fan-made parody of the 1989 arcade game Turbo OutRun, for PC. The same race from New York to Los Angeles, on the same roads, as it might look in 2026. It runs the original program, with a patch, on its own graphics, sound and input code, and shows it in 3D or with its 16-bit look.
 
-**The game is not included.** You need your own copy of the arcade ROM set (MAME name `toutrun`) in a `.zip` file. What this project adds is applied over it when the program starts; your file is never changed.
+**The game is not included.** You need your own copy of the arcade ROM set (MAME name `toutrun`) in a `.zip` file: [which one](#which-rom-set). What this project adds is applied over it when the program starts; your file is never changed.
 
 ## What it does
 
@@ -29,6 +29,22 @@ certutil -hashfile outrump-setup.exe SHA256
 ```
 
 The installer is not signed, so Windows may show a warning the first time.
+
+## Which ROM set
+
+The main Turbo OutRun set of MAME, called `toutrun`: "Turbo Out Run (Out Run upgrade) (FD1094 317-0118)". It is the same in every MAME version checked, from 0.139 to the current one, and in FBNeo.
+
+| Your file | |
+|---|---|
+| `toutrun.zip` from MAME or FBNeo | works |
+| The same set with other file names, inside a folder, or together with the other versions of the game | works |
+| Only another version: `toutrun1`, `toutrun2`, `toutrun3`, the Japanese ones (`toutrunj`, `toutrunj1`) or the bootlegs (names ending in `d`) | does not work |
+| `toutrun.zip` for MAME 2003-Plus | does not work: it has the same name, but it is the bootleg |
+| An old set without `317-0118.key` | does not work: that file is the key of the main processor |
+| A `.7z` file | extract it and make a normal `.zip` with the same files |
+| A modified ROM set | does not work |
+
+If the message says "Missing or different" and names a few chips, your file is most likely one of those other versions. Please do not ask for the ROM set here, or post links to it.
 
 ## Running it
 
